@@ -20,13 +20,16 @@ const ServicesSection = () => {
   );
 }
 
+// Fix: Defined a dedicated interface for Highlight props for better type checking.
+interface HighlightProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
 export const Highlight = ({
   children,
   className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) => {
+}: HighlightProps) => {
   return (
     <span
       className={cn(

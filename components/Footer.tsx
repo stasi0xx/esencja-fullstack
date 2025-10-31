@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Github, Twitter, Linkedin } from 'lucide-react';
 import SectionSeparator from './SectionSeparator';
 
@@ -31,7 +32,12 @@ const Footer = () => {
           </div>
         </div>
         <div className="mt-8 pt-8 border-t border-gray-200 dark:border-gray-700 text-center text-sm text-gray-500 dark:text-gray-400">
-          <p>&copy; {new Date().getFullYear()} Esencja. Wszelkie prawa zastrzeżone. Treści wygenerowane przy użyciu Gemini.</p>
+          <p>&copy; {new Date().getFullYear()} Esencja. Wszelkie prawa zastrzeżone. Autor Stanisław Korycki</p>
+          <div className="mt-2">
+            <Link to="/admin" className="hover:underline text-gray-400 dark:text-gray-500 transition-colors">
+              Panel Administratora
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

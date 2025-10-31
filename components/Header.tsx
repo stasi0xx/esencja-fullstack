@@ -4,7 +4,12 @@ import { X, Menu } from 'lucide-react';
 import Button from './Button';
 import ThemeSwitch from './ThemeSwitch';
 
-const MagneticElement = ({ children }: { children: React.ReactNode }) => {
+// Fix: Defined a dedicated interface for MagneticElement props for better type checking.
+interface MagneticElementProps {
+  children: React.ReactNode;
+}
+
+const MagneticElement = ({ children }: MagneticElementProps) => {
   const ref = useRef<HTMLDivElement>(null);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {

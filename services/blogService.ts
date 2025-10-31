@@ -23,7 +23,7 @@ const getInitialPostsFromGemini = async (): Promise<BlogPost[]> => {
     try {
         const response = await ai.models.generateContent({
             model: "gemini-2.5-flash",
-            contents: "Wygeneruj listę 18 pomysłów na wpisy blogowe o marketingu cyfrowym dla agencji 'Esencja'. Przypisz każdy wpis do jednej z następujących kategorii: 'SEO', 'Media Społecznościowe' lub 'Strategia Treści'. Dla każdego wpisu podaj: tytuł, podsumowanie w jednym zdaniu, slug przyjazny dla URL, losowy adres URL zdjęcia o tematyce biznesowej/biurowej z picsum.photos o wymiarach 800x600 oraz kategorię.",
+            contents: "Wygeneruj listę 18 pomysłów na wpisy blogowe o marketingu cyfrowym dla agencji 'Esencja'. Przypisz każdy wpis do jednej z następujących kategorii: 'SEO', 'Social Media' lub 'Content Strategy'. Dla każdego wpisu podaj: tytuł, podsumowanie w jednym zdaniu, slug przyjazny dla URL, losowy adres URL zdjęcia o tematyce biznesowej/biurowej z picsum.photos o wymiarach 800x600 oraz kategorię.",
             config: {
                 responseMimeType: "application/json",
                 responseSchema: blogListSchema,

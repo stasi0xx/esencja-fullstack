@@ -40,7 +40,8 @@ const BlogCard: React.FC<BlogCardProps> = ({ post, index }) => (
     </AnimatedElement>
 );
 
-const categories = ['Wszystkie', 'SEO', 'Strategia Treści', 'Media Społecznościowe'];
+// Fix: Changed Polish category names to English to match the BlogPost type.
+const categories = ['Wszystkie', 'SEO', 'Content Strategy', 'Social Media'];
 const POSTS_PER_PAGE = 6;
 
 const BlogListPage = () => {
