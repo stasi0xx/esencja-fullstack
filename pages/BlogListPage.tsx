@@ -55,8 +55,7 @@ const BlogListPage = () => {
     try {
       setLoading(true);
       setError(null);
-      await blogService.init(); // Ensure posts are initialized
-      const posts = blogService.getPosts();
+      const posts = await blogService.getPosts();
       setAllPosts(posts);
     } catch (err) {
       setError("Nie udało się pobrać postów. Spróbuj odświeżyć stronę.");

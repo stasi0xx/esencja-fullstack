@@ -29,8 +29,8 @@ const AdminPage = () => {
         }
     };
 
-    const loadPosts = () => {
-        const allPosts = blogService.getPosts();
+    const loadPosts = async () => {
+        const allPosts = await blogService.getPosts();
         setPosts(allPosts);
     };
 
@@ -40,10 +40,10 @@ const AdminPage = () => {
         window.scrollTo(0, 0);
     };
 
-    const handleDelete = (slug: string) => {
+    const handleDelete = async (slug: string) => {
         if (confirm("Czy na pewno chcesz usunąć ten post? Tej operacji nie można cofnąć.")) {
-            blogService.deletePost(slug);
-            loadPosts();
+            await blogService.deletePost(slug);
+            await loadPosts();
         }
     };
     
@@ -52,7 +52,7 @@ const AdminPage = () => {
         setCurrentPost(prev => ({ ...prev, [name]: value }));
     };
 
-    const handleFormSubmit = (e: FormEvent) => {
+    const handleFormSubmit = async (e: FormEvent) => {
         e.preventDefault();
         const postData = {
             title: currentPost.title || '',
@@ -72,13 +72,13 @@ const AdminPage = () => {
                 ...postData,
                 slug: currentPost.slug || currentPost.originalSlug,
             };
-            blogService.updatePost(currentPost.originalSlug, updatedPost);
+            await blogService.updatePost(currentPost.originalSlug, updatedPost);
         } else {
-            blogService.addPost(postData);
+            await blogService.addPost(postData);
         }
 
         resetForm();
-        loadPosts();
+        await loadPosts();
     };
 
     const resetForm = () => {
@@ -134,6 +134,11 @@ const AdminPage = () => {
 
     return (
         <div className="container mx-auto px-6 py-16">
+            <div className="bg-yellow-100 dark:bg-yellow-900/50 border-l-4 border-yellow-500 text-yellow-700 dark:text-yellow-200 p-4 rounded-md mb-8" role="alert">
+                <p className="font-bold">Tryb demonstracyjny</p>
+                <p>Zmiany w tym panelu są tylko tymczasowe i zostaną utracone po odświeżeniu strony. Ta wersja demonstracyjna nie posiada trwałej bazy danych.</p>
+            </div>
+
             <h1 className="text-4xl font-bold mb-8 text-center dark:text-white">Panel Administratora</h1>
             
             <div className="max-w-2xl mx-auto bg-white dark:bg-gray-800 p-8 rounded-lg shadow-md border border-gray-200 dark:border-gray-700 mb-12">

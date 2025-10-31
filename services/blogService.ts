@@ -1,41 +1,12 @@
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenAI } from "@google/genai";
 import type { BlogPost } from '../types';
 
-const ai = new GoogleGenAI({ apiKey: process.env.POST_API_KEY ?? process.env.API_KEY });
-const STORAGE_KEY = 'blogPosts';
+// Użyj standardowego klucza API, który zostanie ustawiony na Vercel
+const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
-const blogListSchema = {
-    type: Type.ARRAY,
-    items: {
-        type: Type.OBJECT,
-        properties: {
-            title: { type: Type.STRING },
-            summary: { type: Type.STRING },
-            slug: { type: Type.STRING },
-            imageUrl: { type: Type.STRING },
-            category: { type: Type.STRING },
-        },
-        required: ["title", "summary", "slug", "imageUrl", "category"],
-    },
-};
-
-const getInitialPostsFromGemini = async (): Promise<BlogPost[]> => {
-    try {
-        const response = await ai.models.generateContent({
-            model: "gemini-2.5-flash",
-            contents: "Wygeneruj listę 18 pomysłów na wpisy blogowe o marketingu cyfrowym dla agencji 'Esencja'. Przypisz każdy wpis do jednej z następujących kategorii: 'SEO', 'Social Media' lub 'Content Strategy'. Dla każdego wpisu podaj: tytuł, podsumowanie w jednym zdaniu, slug przyjazny dla URL, losowy adres URL zdjęcia o tematyce biznesowej/biurowej z picsum.photos o wymiarach 800x600 oraz kategorię.",
-            config: {
-                responseMimeType: "application/json",
-                responseSchema: blogListSchema,
-            },
-        });
-        const jsonString = response.text.trim();
-        return JSON.parse(jsonString);
-    } catch (error) {
-        console.error("Błąd podczas pobierania początkowej listy blogów:", error);
-        return [];
-    }
-};
+// Pamięć podręczna dla postów w celu uniknięcia wielokrotnych pobrań.
+// Zostanie wypełniona danymi ze statycznego pliku JSON.
+let cachedPosts: BlogPost[] | null = null;
 
 const generatePostContentFromGemini = async (title: string): Promise<string> => {
     try {
@@ -51,63 +22,87 @@ const generatePostContentFromGemini = async (title: string): Promise<string> => 
 };
 
 export const blogService = {
-    async init() {
-        if (typeof window !== 'undefined' && !localStorage.getItem(STORAGE_KEY)) {
-            console.log("Brak postów w localStorage. Generowanie początkowego zestawu...");
-            const initialPosts = await getInitialPostsFromGemini();
-            if(initialPosts.length > 0) {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(initialPosts));
+    // Pobiera posty ze statycznego pliku JSON i umieszcza je w pamięci podręcznej.
+    async getPosts(): Promise<BlogPost[]> {
+        if (cachedPosts) {
+            return [...cachedPosts]; // Zwróć kopię, aby zapobiec mutacji
+        }
+        try {
+            const response = await fetch('/posts.json');
+            if (!response.ok) {
+                throw new Error('Odpowiedź sieci nie była poprawna');
             }
+            const posts: BlogPost[] = await response.json();
+            cachedPosts = posts;
+            return [...cachedPosts]; // Zwróć kopię
+        } catch (error) {
+            console.error("Błąd podczas pobierania postów z posts.json:", error);
+            return [];
         }
     },
 
-    getPosts(): BlogPost[] {
-        if (typeof window === 'undefined') return [];
-        const postsJson = localStorage.getItem(STORAGE_KEY);
-        return postsJson ? JSON.parse(postsJson) : [];
-    },
-
     async getPostBySlug(slug: string): Promise<BlogPost | null> {
-        const posts = this.getPosts();
-        const post = posts.find(p => p.slug === slug);
+        const posts = await this.getPosts();
+        // Post z pamięci podręcznej może jeszcze nie mieć treści
+        const postIndex = posts.findIndex(p => p.slug === slug);
 
+        if (postIndex === -1) {
+            return null;
+        }
+
+        const post = posts[postIndex];
+
+        // Jeśli brakuje treści, wygeneruj ją i zaktualizuj wersję w pamięci podręcznej
         if (post && !post.content) {
             console.log(`Generowanie treści dla posta: ${post.title}`);
             const content = await generatePostContentFromGemini(post.title);
             post.content = content;
-            this.updatePost(post.slug, post); 
+            // Zaktualizuj główną pamięć podręczną
+            if(cachedPosts) {
+               cachedPosts[postIndex] = post;
+            }
         }
 
-        return post || null;
+        return post;
     },
     
-    addPost(post: Omit<BlogPost, 'slug'>) {
-        const posts = this.getPosts();
+    // UWAGA: Poniższe metody modyfikują tylko pamięć podręczną
+    // i zmiany zostaną utracone po odświeżeniu strony.
+    
+    async addPost(post: Omit<BlogPost, 'slug'>) {
+        if (!cachedPosts) {
+            await this.getPosts();
+        }
+
         const newSlug = post.title.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]+/g, '');
         const newPost: BlogPost = { ...post, slug: newSlug };
         
-        // Check for duplicate slugs
-        if (posts.some(p => p.slug === newPost.slug)) {
+        if (cachedPosts && cachedPosts.some(p => p.slug === newPost.slug)) {
             alert('Post o takim tytule (i slugu) już istnieje. Zmień tytuł.');
             return;
         }
 
-        const updatedPosts = [newPost, ...posts];
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedPosts));
+        cachedPosts?.unshift(newPost);
     },
 
-    updatePost(slug: string, updatedPost: BlogPost) {
-        const posts = this.getPosts();
-        const postIndex = posts.findIndex(p => p.slug === slug);
-        if (postIndex !== -1) {
-            posts[postIndex] = updatedPost;
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
+    async updatePost(slug: string, updatedPost: BlogPost) {
+        if (!cachedPosts) {
+            await this.getPosts();
+        }
+
+        const postIndex = cachedPosts?.findIndex(p => p.slug === slug);
+        if (postIndex !== -1 && cachedPosts) {
+            cachedPosts[postIndex] = updatedPost;
         }
     },
 
-    deletePost(slug: string) {
-        const posts = this.getPosts();
-        const updatedPosts = posts.filter(p => p.slug !== slug);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedPosts));
+    async deletePost(slug: string) {
+        if (!cachedPosts) {
+            await this.getPosts();
+        }
+        
+        if (cachedPosts) {
+            cachedPosts = cachedPosts.filter(p => p.slug !== slug);
+        }
     },
 };
